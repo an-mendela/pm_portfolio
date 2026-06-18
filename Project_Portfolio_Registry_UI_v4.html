@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Project Portfolio Registry UI</title>
+<style>
+  :root {
+    --border: #d0d7de;
+    --header-main: #a9c4ee;
+    --header-status: #b7ddd6;
+    --header-capacity: #cfe6cf;
+    --header-budget: #f1dfb5;
+    --header-timeline: #c9ddf2;
+    --header-infra: #d9d0ec;
+    --header-refs: #ead2df;
+    --header-notes: #e6e6e6;
+  }
+
+  body {
+    margin: 0;
+    padding: 24px;
+    font-family: Arial, sans-serif;
+    background: #f6f8fb;
+    color: #1f2933;
+  }
+
+  h1 {
+    margin: 0 0 16px;
+    font-size: 24px;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: end;
+    padding: 14px;
+    margin-bottom: 16px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  .filter {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .filter select,
+  .filter input {
+    min-width: 150px;
+    padding: 7px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+  }
+
+  button {
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #eef2f7;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #e3e8ef;
+  }
+
+  .table-wrapper {
+    overflow-x: auto;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  table {
+    border-collapse: collapse;
+    min-width: 3300px;
+    width: 100%;
+    font-size: 14px;
+  }
+
+  th, td {
+    border: 1px solid var(--border);
+    padding: 8px;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    text-align: left;
+    font-weight: 700;
+  }
+
+  th.main { background: var(--header-main); }
+  th.status { background: var(--header-status); }
+  th.capacity { background: var(--header-capacity); }
+  th.budget { background: var(--header-budget); }
+  th.timeline { background: var(--header-timeline); }
+  th.infra { background: var(--header-infra); }
+  th.refs { background: var(--header-refs); }
+  th.notes { background: var(--header-notes); }
+
+  input, select, textarea {
+    width: 100%;
+    min-width: 145px;
+    padding: 7px;
+    border: 1px solid #c9d1d9;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-size: 14px;
+    background: #fff;
+    font-family: Arial, sans-serif;
+  }
+
+  textarea {
+    min-width: 260px;
+    min-height: 38px;
+    resize: vertical;
+  }
+
+  input[readonly] {
+    background: #f0f2f4;
+    color: #55606b;
+  }
+
+  .pill-select {
+    font-weight: 600;
+    border-radius: 999px;
+  }
+
+  .project-status-not-started { background: #f0f2f4; color: #4b5563; }
+  .project-status-coming-soon { background: #e7f0fb; color: #245b89; }
+  .project-status-in-progress { background: #e1f1e8; color: #28784a; }
+  .project-status-paused { background: #fff1cc; color: #856404; }
+  .project-status-canceled { background: #f7dddd; color: #8a2b2b; }
+  .project-status-completed { background: #dff3e7; color: #24734a; }
+
+  .health-on-track { background: #d8eef2; color: #215968; }
+  .health-at-risk { background: #fde1df; color: #9b2c2c; }
+  .health-attention-needed { background: #f5c7c7; color: #8b0000; }
+  .health-not-started { background: #f0f2f4; color: #4b5563; }
+  .health-paused { background: #fff1cc; color: #856404; }
+  .health-completed { background: #dff3e7; color: #24734a; }
+
+  .sow-na { background: #f0f2f4; color: #4b5563; }
+  .sow-waiting-pre { background: #fff1cc; color: #856404; }
+  .sow-pre-ready { background: #e1f1e8; color: #28784a; }
+  .sow-waiting-sow { background: #e7f0fb; color: #245b89; }
+  .sow-done { background: #dff3e7; color: #24734a; }
+
+  .cloud-aws { background: #fff0cc; color: #7a5200; }
+  .cloud-gcp { background: #dceeff; color: #245b89; }
+  .cloud-oci { background: #f1dddd; color: #7b2d2d; }
+
+  .funded-customer { background: #e7f3e9; color: #2e6f43; }
+  .funded-aws { background: #fff0cc; color: #7a5200; }
+  .funded-gcp { background: #dceeff; color: #245b89; }
+  .funded-oci { background: #f1dddd; color: #7b2d2d; }
+
+  .comment-box {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .comment-box input {
+    min-width: 220px;
+  }
+
+  .history-button {
+    min-width: 120px;
+    padding: 7px 10px;
+  }
+
+  dialog {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0;
+    width: 520px;
+    max-width: 90vw;
+    box-shadow: 0 20px 50px rgba(0,0,0,.2);
+  }
+
+  .modal-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+    background: #f6f8fb;
+  }
+
+  .modal-body {
+    padding: 18px;
+  }
+
+  .history-list {
+    margin-top: 12px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fafafa;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+
+  .history-item {
+    padding: 8px 0;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .history-item:last-child {
+    border-bottom: none;
+  }
+
+  .history-date {
+    color: #6b7280;
+    font-size: 12px;
+    margin-bottom: 3px;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 14px 18px;
+    border-top: 1px solid var(--border);
+  }
+
+  .hint {
+    margin-top: 12px;
+    color: #5f6b76;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Project Portfolio Registry</h1>
+
+<div class="toolbar">
+  <div class="filter">
+    <label>Project Status</label>
+    <select id="filterProjectStatus" onchange="applyFilters()">
+      <option value="">All</option>
+      <option>Not Started</option>
+      <option>Coming Soon</option>
+      <option>In Progress</option>
+      <option>Paused</option>
+      <option>Canceled</option>
+      <option>Completed</option>
+    </select>
+  </div>
+
+  <div class="filter">
+    <label>Project Health</label>
+    <select id="filterProjectHealth" onchange="applyFilters()">
+      <option value="">All</option>
+      <option>On Track</option>
+      <option>At Risk</option>
+      <option>Attention Needed</option>
+      <option>Not Started</option>
+      <option>Paused</option>
+      <option>Completed</option>
+    </select>
+  </div>
+
+  <div class="filter">
+    <label>SOW/PSK Status</label>
+    <select id="filterSowStatus" onchange="applyFilters()">
+      <option value="">All</option>
+      <option>NA</option>
+      <option>Waiting for pre SOW</option>
+      <option>pre-SOW Ready</option>
+      <option>Waiting for SOW</option>
+      <option>DONE</option>
+    </select>
+  </div>
+
+  <div class="filter">
+    <label>Cloud</label>
+    <select id="filterCloud" onchange="applyFilters()">
+      <option value="">All</option>
+      <option>AWS</option>
+      <option>GCP</option>
+      <option>OCI</option>
+    </select>
+  </div>
+
+  <div class="filter">
+    <label>Funded By</label>
+    <select id="filterFundedBy" onchange="applyFilters()">
+      <option value="">All</option>
+      <option>Customer</option>
+      <option>AWS</option>
+      <option>GCP</option>
+      <option>OCI</option>
+    </select>
+  </div>
+
+  <div class="filter">
+    <label>Search</label>
+    <input id="searchText" type="text" placeholder="Client / Project / PM" oninput="applyFilters()" />
+  </div>
+
+  <button onclick="resetFilters()">Reset filters</button>
+  <button onclick="addProjectRow()">Add project row</button>
+</div>
+
+<div class="table-wrapper">
+<table id="projectTable">
+<thead>
+<tr>
+  <th class="main">Project ID</th>
+  <th class="main">Group Manager</th>
+  <th class="main">Client</th>
+  <th class="main">Project</th>
+  <th class="main">Project Manager</th>
+  <th class="main">Project Sales Representative</th>
+  <th class="main">Billing Type</th>
+  <th class="main">Budget Billable Hours Overall</th>
+
+  <th class="status">Project Status</th>
+  <th class="status">Project Health</th>
+
+  <th class="capacity">DevOps Engineer 1</th>
+  <th class="capacity">Project Allocation 1</th>
+  <th class="capacity">DevOps Engineer 2</th>
+  <th class="capacity">Project Allocation 2</th>
+
+  <th class="budget">Consumed Hours</th>
+  <th class="budget">Remaining Hours</th>
+
+  <th class="timeline">Kickoff Date</th>
+  <th class="timeline">Start Date</th>
+  <th class="timeline">Planned End Date</th>
+  <th class="timeline">Actual End Date</th>
+  <th class="timeline">Project Duration (Months)</th>
+
+  <th class="infra">Cloud</th>
+  <th class="infra">Funded By</th>
+
+  <th class="refs">Pre-SOW Link</th>
+  <th class="refs">SOW/PSK Status</th>
+  <th class="refs">SOW/PSK Link</th>
+  <th class="refs">Task Tracker Tool</th>
+
+  <th class="notes">Comments</th>
+  <th class="notes">Comment History</th>
+  <th class="notes">Risks / Blockers</th>
+</tr>
+</thead>
+
+<tbody>
+<tr data-comment-history='[{"date":"2026-06-17 10:30","text":"Initial comment added."}]'>
+  <td><input type="number" value="1" /></td>
+  <td><input type="text" value="Group Manager 1" /></td>
+  <td><input type="text" value="Client 1" /></td>
+  <td><input type="text" value="Project 1" /></td>
+  <td><input type="text" value="Project Manager 1" /></td>
+  <td><input type="text" value="Sales Representative 1" /></td>
+  <td>
+    <select>
+      <option selected>Time & Materials</option>
+      <option>Fixed Monthly</option>
+      <option>Fixed Fee</option>
+      <option>Retainer</option>
+      <option>Other</option>
+    </select>
+  </td>
+  <td><input class="total-budget" type="number" value="1280" oninput="calculateRow(this)" /></td>
+
+  <td>
+    <select class="pill-select project-status" data-filter="project-status" onchange="styleSelect(this); applyFilters();">
+      <option>Not Started</option>
+      <option>Coming Soon</option>
+      <option selected>In Progress</option>
+      <option>Paused</option>
+      <option>Canceled</option>
+      <option>Completed</option>
+    </select>
+  </td>
+
+  <td>
+    <select class="pill-select project-health" data-filter="project-health" onchange="styleSelect(this); applyFilters();">
+      <option selected>On Track</option>
+      <option>At Risk</option>
+      <option>Attention Needed</option>
+      <option>Not Started</option>
+      <option>Paused</option>
+      <option>Completed</option>
+    </select>
+  </td>
+
+  <td>
+    <select>
+      <option selected>DevOps Engineer 1</option>
+      <option>DevOps Engineer 2</option>
+      <option>DevOps Engineer 3</option>
+      <option>DevOps Engineer 4</option>
+    </select>
+  </td>
+  <td><input list="allocationOptions" value="Part Time" /></td>
+  <td>
+    <select>
+      <option selected></option>
+      <option>DevOps Engineer 1</option>
+      <option>DevOps Engineer 2</option>
+      <option>DevOps Engineer 3</option>
+      <option>DevOps Engineer 4</option>
+    </select>
+  </td>
+  <td><input list="allocationOptions" placeholder="10 hours/week" /></td>
+
+  <td><input class="consumed-hours" type="number" value="488" oninput="calculateRow(this)" /></td>
+  <td><input class="remaining-hours" type="number" value="792" readonly /></td>
+
+  <td><input type="date" value="2025-04-21" /></td>
+  <td><input type="date" value="2025-04-24" /></td>
+  <td><input type="date" value="2026-12-31" /></td>
+  <td><input type="date" /></td>
+  <td><input type="number" value="14" readonly /></td>
+
+  <td>
+    <select class="pill-select cloud-select" data-filter="cloud" onchange="styleSelect(this); applyFilters();">
+      <option selected>AWS</option>
+      <option>GCP</option>
+      <option>OCI</option>
+    </select>
+  </td>
+  <td>
+    <select class="pill-select funded-select" data-filter="funded" onchange="styleSelect(this); applyFilters();">
+      <option>Customer</option>
+      <option selected>AWS</option>
+      <option>GCP</option>
+      <option>OCI</option>
+    </select>
+  </td>
+
+  <td><input type="url" placeholder="Pre-SOW Link" /></td>
+  <td>
+    <select class="pill-select sow-status" data-filter="sow" onchange="styleSelect(this); applyFilters();">
+      <option selected>NA</option>
+      <option>Waiting for pre SOW</option>
+      <option>pre-SOW Ready</option>
+      <option>Waiting for SOW</option>
+      <option>DONE</option>
+    </select>
+  </td>
+  <td><input type="url" placeholder="SOW/PSK Link" /></td>
+  <td><input type="url" placeholder="Jira / Linear / GitHub link" /></td>
+
+  <td>
+    <div class="comment-box">
+      <input class="comment-input" type="text" value="Active project" />
+      <button class="history-button" onclick="saveComment(this)">Save comment</button>
+    </div>
+  </td>
+  <td><button class="history-button" onclick="openHistory(this)">View history</button></td>
+  <td><input type="text" placeholder="Risks or blockers" /></td>
+</tr>
+
+<tr data-comment-history='[{"date":"2026-06-17 11:15","text":"Project paused due to external dependency."}]'>
+  <td><input type="number" value="2" /></td>
+  <td><input type="text" value="Group Manager 2" /></td>
+  <td><input type="text" value="Client 2" /></td>
+  <td><input type="text" value="Project 2" /></td>
+  <td><input type="text" value="Project Manager 2" /></td>
+  <td><input type="text" value="Sales Representative 2" /></td>
+  <td>
+    <select>
+      <option selected>Time & Materials</option>
+      <option>Fixed Monthly</option>
+      <option>Fixed Fee</option>
+      <option>Retainer</option>
+      <option>Other</option>
+    </select>
+  </td>
+  <td><input class="total-budget" type="number" value="472" oninput="calculateRow(this)" /></td>
+
+  <td>
+    <select class="pill-select project-status" data-filter="project-status" onchange="styleSelect(this); applyFilters();">
+      <option>Not Started</option>
+      <option>Coming Soon</option>
+      <option>In Progress</option>
+      <option selected>Paused</option>
+      <option>Canceled</option>
+      <option>Completed</option>
+    </select>
+  </td>
+
+  <td>
+    <select class="pill-select project-health" data-filter="project-health" onchange="styleSelect(this); applyFilters();">
+      <option>On Track</option>
+      <option>At Risk</option>
+      <option>Attention Needed</option>
+      <option>Not Started</option>
+      <option selected>Paused</option>
+      <option>Completed</option>
+    </select>
+  </td>
+
+  <td>
+    <select>
+      <option>DevOps Engineer 1</option>
+      <option selected>DevOps Engineer 2</option>
+      <option>DevOps Engineer 3</option>
+      <option>DevOps Engineer 4</option>
+    </select>
+  </td>
+  <td><input list="allocationOptions" value="On Demand" /></td>
+  <td>
+    <select>
+      <option selected></option>
+      <option>DevOps Engineer 1</option>
+      <option>DevOps Engineer 2</option>
+      <option>DevOps Engineer 3</option>
+      <option>DevOps Engineer 4</option>
+    </select>
+  </td>
+  <td><input list="allocationOptions" /></td>
+
+  <td><input class="consumed-hours" type="number" value="300" oninput="calculateRow(this)" /></td>
+  <td><input class="remaining-hours" type="number" value="172" readonly /></td>
+
+  <td><input type="date" value="2025-07-30" /></td>
+  <td><input type="date" value="2025-08-06" /></td>
+  <td><input type="date" /></td>
+  <td><input type="date" /></td>
+  <td><input type="number" value="10" readonly /></td>
+
+  <td>
+    <select class="pill-select cloud-select" data-filter="cloud" onchange="styleSelect(this); applyFilters();">
+      <option>AWS</option>
+      <option>GCP</option>
+      <option selected>OCI</option>
+    </select>
+  </td>
+  <td>
+    <select class="pill-select funded-select" data-filter="funded" onchange="styleSelect(this); applyFilters();">
+      <option selected>Customer</option>
+      <option>AWS</option>
+      <option>GCP</option>
+      <option>OCI</option>
+    </select>
+  </td>
+
+  <td><input type="url" /></td>
+  <td>
+    <select class="pill-select sow-status" data-filter="sow" onchange="styleSelect(this); applyFilters();">
+      <option>NA</option>
+      <option>Waiting for pre SOW</option>
+      <option>pre-SOW Ready</option>
+      <option>Waiting for SOW</option>
+      <option selected>DONE</option>
+    </select>
+  </td>
+  <td><input type="url" /></td>
+  <td><input type="url" placeholder="Jira" /></td>
+
+  <td>
+    <div class="comment-box">
+      <input class="comment-input" type="text" value="Paused due to external dependency" />
+      <button class="history-button" onclick="saveComment(this)">Save comment</button>
+    </div>
+  </td>
+  <td><button class="history-button" onclick="openHistory(this)">View history</button></td>
+  <td><input type="text" value="Waiting for confirmation" /></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="hint">
+  Демо-данные обезличены. История комментариев сохраняется внутри текущей HTML-страницы на время сессии браузера.
+</div>
+
+<dialog id="historyDialog">
+  <div class="modal-header">Comment History</div>
+  <div class="modal-body">
+    <div id="historyList" class="history-list"></div>
+  </div>
+  <div class="modal-actions">
+    <button onclick="document.getElementById('historyDialog').close()">Close</button>
+  </div>
+</dialog>
+
+<datalist id="allocationOptions">
+  <option value="Full Time"></option>
+  <option value="Part Time"></option>
+  <option value="On Demand"></option>
+  <option value="10 hours/week"></option>
+  <option value="20 hours/week"></option>
+  <option value="40 hours/month"></option>
+</datalist>
+
+<script>
+function normalizeClassValue(value) {
+  return value.toLowerCase().replaceAll('/', '').replaceAll('&', '').replaceAll(' ', '-');
+}
+
+function clearClassesByPrefix(el, prefixes) {
+  prefixes.forEach(prefix => {
+    [...el.classList].forEach(cls => {
+      if (cls.startsWith(prefix)) el.classList.remove(cls);
+    });
+  });
+}
+
+function styleSelect(select) {
+  const value = select.value;
+
+  if (select.classList.contains('project-status')) {
+    clearClassesByPrefix(select, ['project-status-']);
+    select.classList.add('project-status-' + normalizeClassValue(value));
+  }
+
+  if (select.classList.contains('project-health')) {
+    clearClassesByPrefix(select, ['health-']);
+    select.classList.add('health-' + normalizeClassValue(value));
+  }
+
+  if (select.classList.contains('sow-status')) {
+    clearClassesByPrefix(select, ['sow-']);
+    const map = {
+      'NA': 'sow-na',
+      'Waiting for pre SOW': 'sow-waiting-pre',
+      'pre-SOW Ready': 'sow-pre-ready',
+      'Waiting for SOW': 'sow-waiting-sow',
+      'DONE': 'sow-done'
+    };
+    select.classList.add(map[value]);
+  }
+
+  if (select.classList.contains('cloud-select')) {
+    clearClassesByPrefix(select, ['cloud-']);
+    select.classList.add('cloud-' + normalizeClassValue(value));
+  }
+
+  if (select.classList.contains('funded-select')) {
+    clearClassesByPrefix(select, ['funded-']);
+    select.classList.add('funded-' + normalizeClassValue(value));
+  }
+}
+
+function calculateRow(input) {
+  const row = input.closest('tr');
+  const total = Number(row.querySelector('.total-budget').value) || 0;
+  const consumed = Number(row.querySelector('.consumed-hours').value) || 0;
+  row.querySelector('.remaining-hours').value = total - consumed;
+}
+
+function getRowHistory(row) {
+  try {
+    return JSON.parse(row.dataset.commentHistory || '[]');
+  } catch (e) {
+    return [];
+  }
+}
+
+function setRowHistory(row, history) {
+  row.dataset.commentHistory = JSON.stringify(history);
+}
+
+function saveComment(button) {
+  const row = button.closest('tr');
+  const input = row.querySelector('.comment-input');
+  const text = input.value.trim();
+
+  if (!text) {
+    alert('Please enter a comment before saving.');
+    return;
+  }
+
+  const history = getRowHistory(row);
+  const now = new Date();
+  const date = now.toLocaleString('ru-RU', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+
+  history.unshift({ date, text });
+  setRowHistory(row, history);
+
+  button.textContent = 'Saved';
+  setTimeout(() => button.textContent = 'Save comment', 1200);
+}
+
+function openHistory(button) {
+  const row = button.closest('tr');
+  const history = getRowHistory(row);
+  const list = document.getElementById('historyList');
+
+  if (!history.length) {
+    list.innerHTML = '<div class="history-item">No comments yet.</div>';
+  } else {
+    list.innerHTML = history.map(item => `
+      <div class="history-item">
+        <div class="history-date">${item.date}</div>
+        <div>${item.text}</div>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('historyDialog').showModal();
+}
+
+function applyFilters() {
+  const status = document.getElementById('filterProjectStatus').value;
+  const health = document.getElementById('filterProjectHealth').value;
+  const sow = document.getElementById('filterSowStatus').value;
+  const cloud = document.getElementById('filterCloud').value;
+  const funded = document.getElementById('filterFundedBy').value;
+  const searchText = document.getElementById('searchText').value.toLowerCase();
+
+  const rows = document.querySelectorAll('#projectTable tbody tr');
+
+  rows.forEach(row => {
+    const rowStatus = row.querySelector('[data-filter="project-status"]').value;
+    const rowHealth = row.querySelector('[data-filter="project-health"]').value;
+    const rowSow = row.querySelector('[data-filter="sow"]').value;
+    const rowCloud = row.querySelector('[data-filter="cloud"]').value;
+    const rowFunded = row.querySelector('[data-filter="funded"]').value;
+    const rowText = row.innerText.toLowerCase();
+
+    const isVisible =
+      (!status || rowStatus === status) &&
+      (!health || rowHealth === health) &&
+      (!sow || rowSow === sow) &&
+      (!cloud || rowCloud === cloud) &&
+      (!funded || rowFunded === funded) &&
+      (!searchText || rowText.includes(searchText));
+
+    row.style.display = isVisible ? '' : 'none';
+  });
+}
+
+function resetFilters() {
+  document.getElementById('filterProjectStatus').value = '';
+  document.getElementById('filterProjectHealth').value = '';
+  document.getElementById('filterSowStatus').value = '';
+  document.getElementById('filterCloud').value = '';
+  document.getElementById('filterFundedBy').value = '';
+  document.getElementById('searchText').value = '';
+  applyFilters();
+}
+
+
+function addProjectRow() {
+  const tbody = document.querySelector('#projectTable tbody');
+  const firstRow = tbody.querySelector('tr');
+  const newRow = firstRow.cloneNode(true);
+  const rowCount = tbody.querySelectorAll('tr').length + 1;
+
+  newRow.dataset.commentHistory = '[]';
+
+  newRow.querySelectorAll('input').forEach(input => {
+    if (input.type === 'number') {
+      if (input.classList.contains('remaining-hours')) {
+        input.value = '';
+      } else if (input.classList.contains('total-budget') || input.classList.contains('consumed-hours')) {
+        input.value = '';
+      } else if (input.readOnly) {
+        input.value = '';
+      } else {
+        input.value = '';
+      }
+    } else if (input.type === 'date' || input.type === 'url') {
+      input.value = '';
+    } else {
+      input.value = '';
+    }
+  });
+
+  const cells = newRow.querySelectorAll('td');
+  cells[0].querySelector('input').value = rowCount;
+  cells[1].querySelector('input').value = 'Group Manager ' + rowCount;
+  cells[2].querySelector('input').value = 'Client ' + rowCount;
+  cells[3].querySelector('input').value = 'Project ' + rowCount;
+  cells[4].querySelector('input').value = 'Project Manager ' + rowCount;
+  cells[5].querySelector('input').value = 'Sales Representative ' + rowCount;
+
+  newRow.querySelectorAll('select').forEach(select => {
+    select.selectedIndex = 0;
+    if (select.classList.contains('pill-select')) {
+      styleSelect(select);
+    }
+  });
+
+  const commentInput = newRow.querySelector('.comment-input');
+  if (commentInput) commentInput.value = '';
+
+  tbody.appendChild(newRow);
+  applyFilters();
+}
+
+
+document.querySelectorAll('.pill-select').forEach(styleSelect);
+document.querySelectorAll('.total-budget, .consumed-hours').forEach(calculateRow);
+</script>
+
+</body>
+</html>
